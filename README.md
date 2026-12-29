@@ -1,0 +1,70 @@
+# Lexvire
+
+Appleの日本語入力の誤変換を、端末内の小さなAIで補うmacOSアプリです。Appleの日本語入力はそのまま使います。
+
+- **候補におすすめを出す:** 変換候補の中に文に合う語があれば「Tab」の印を付けます。Tabキーで選べます。
+- **確定した後に直す:** 確信の高い誤変換は、Returnで確定したときに自動で直します。⌘Zで戻せて、戻した直しは以後出しません。自動修正は設定でオフにできます。
+- **候補を開いていないときも知らせる:** 打つ手が止まったときや確定した後に、「高生 → 恒星 Tab」のように文の近くに出します。
+- **固有名詞の辞書(任意):** 人名・地名・会社名・作品名などを追加で取得できます。いつでも消せます。
+
+Dockにもメニューバーにも出ません。もう一度アプリを開くと設定ウインドウが出ます。
+
+## 必要なもの
+
+- Apple SiliconのMac
+- macOS 14以降(動作を確認したのはM5のmacOS 27.2.1だけです。ほかの環境では動かない可能性があります)
+- Appleの日本語入力(ローマ字入力)
+- ビルド用にXcodeとCMake(確認したのはXcodeのmacOS SDK 27.3、Swift 6.4.4)
+
+## 入れ方
+
+ビルド済みのアプリは配布していません。自分でビルドします。
+
+```zsh
+brew install cmake
+git clone https://github.com/Narcissus-tazetta/Lexvire.git
+cd Lexvire
+zsh local-signing.sh   # 最初の1回だけ
+zsh build-app.sh 0.1.0
+ditto .build/app/Lexvire.app /Applications/Lexvire.app
+open /Applications/Lexvire.app
+```
+
+`local-signing.sh` は、このMacだけで使う署名用の証明書を専用のキーチェーンに作ります。省いてもビルドできますが、作り直すたびにアクセシビリティの許可をやり直すことがあります。
+
+起動したら、設定ウインドウの案内に従って次の2つを済ませます。
+
+1. アクセシビリティを許可する
+2. 変換モデル(約74MB)を取得する
+
+## 読み取る内容
+
+- 変換候補が開いているとき、日本語を打ち始めたとき、打つ手が止まったとき、確定した直後に、カーソルの前後の文章(おおむね2000文字まで)を読みます。その範囲だけを読めないアプリでは、入力欄全体を読みます。
+- 打ったキーは、変換した範囲と読みを知るためだけに使い、文を見直したら捨てます。
+- 文章は端末内だけで処理し、送信しません。通信するのは、変換モデルと辞書を取得するときだけです。
+- 保存するのは、使わなかったおすすめの語の組(「案同士→安藤氏」など)だけです。
+- パスワード欄では動きません。設定の「使わないアプリ」に入れたアプリでは何も読みません。ターミナル類は最初から入っています。
+
+## 苦手なこと
+
+- 読みが同じ語の使い分け(「対象」と「対称」、「暑い」と「厚い」など)は直せないことがあります。
+- わざとひらがなで書いた語に漢字をすすめることがあり、まれに自動で漢字に直します。
+- 誤ったおすすめを出すことがあります。同じものを3回続けて使わないと、出なくなります。
+- かな入力では確認していません。
+- 入力欄の文章をほかのアプリに見せないアプリでは動きません。VS Codeでは設定 `editor.accessibilitySupport` を `on` にしてください。
+
+## ライセンス
+
+ソースコードは[MIT License](LICENSE)です。次のものは含まれておらず、ビルド時またはアプリの中で取得します。
+
+| 名前 | 用途 | ライセンス |
+| --- | --- | --- |
+| [llama.cpp](https://github.com/ggml-org/llama.cpp) | モデルの実行 | MIT |
+| [Sparkle](https://github.com/sparkle-project/Sparkle) | アプリの更新(配布元が未設定のため無効) | MIT |
+| [zenz-v3.2-small](https://huggingface.co/Miwa-Keita/zenz-v3.2-small-gguf) | 変換モデル | CC BY-SA 4.0 |
+| [mozcdic-ut-personal-names](https://github.com/utuhiro78/mozcdic-ut-personal-names) | 人名の辞書 | Apache License 2.0 |
+| [mozcdic-ut-place-names](https://github.com/utuhiro78/mozcdic-ut-place-names) | 地名の辞書 | パブリックドメイン(日本郵便のデータ) |
+| [mozcdic-ut-sudachidict](https://github.com/utuhiro78/mozcdic-ut-sudachidict) | 会社名・作品名などの辞書 | Apache License 2.0 |
+| [mozcdic-ut-jawiki](https://github.com/utuhiro78/mozcdic-ut-jawiki) | Wikipediaの見出し語の辞書 | CC BY-SA |
+
+LexvireはApple Inc.とは関係ありません。
