@@ -14,12 +14,14 @@ if [[ ! -f $build/default.metallib ]]; then
         curl -fL "https://github.com/ggml-org/llama.cpp/archive/$commit.tar.gz" -o $root/llama.tar.gz
         tar -xzf $root/llama.tar.gz -C $root
     fi
+    # 付けないと、作ったMacのフォルダ名がアプリに残る。
+    paths=-ffile-prefix-map=$PWD/=
     # GGML_NATIVEを切らないと、作ったMacのCPUにしかない命令が入る。
     cmake -S $source -B $build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DCMAKE_OSX_DEPLOYMENT_TARGET=$target \
         -DLLAMA_BUILD_COMMON=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_TOOLS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF \
         -DGGML_NATIVE=OFF -DGGML_BLAS=OFF -DGGML_OPENMP=OFF \
         -DGGML_METAL=ON -DGGML_METAL_EMBED_LIBRARY=OFF \
-        -DCMAKE_CXX_FLAGS=-DGGML_SCHED_MAX_SPLIT_INPUTS=8
+        -DCMAKE_C_FLAGS=$paths -DCMAKE_OBJC_FLAGS=$paths -DCMAKE_CXX_FLAGS="$paths -DGGML_SCHED_MAX_SPLIT_INPUTS=8"
     # モデルの重みはQ5_KとQ6_K、注意機構の1ヘッドは64次元。ほかの形式と次元のGPUプログラムは使われない。
     perl -ni -e 'print unless /^template \[\[host_name\("kernel_[a-z_]*?(q[1-4]_|q5_[01]|q8_|iq\d|bf16|\w+_dk(?!64_)\d)/' $build/bin/kernels/*.metal
     MACOSX_DEPLOYMENT_TARGET=$target cmake --build $build --target llama ggml-metal-lib -j $(sysctl -n hw.perflevel0.physicalcpu)
